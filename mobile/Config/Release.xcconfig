@@ -1,0 +1,3 @@
+#include "Shared.xcconfig"
+// Set this to the deployed backend (must be HTTPS) before shipping.
+API_BASE_URL = https:/$()/api.example.com

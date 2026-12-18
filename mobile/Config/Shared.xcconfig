@@ -1,0 +1,6 @@
+// Settings shared by every build configuration.
+// Change these two before your first App Store / TestFlight upload.
+PRODUCT_BUNDLE_IDENTIFIER = com.hamzahhali.caloriecount
+DEVELOPMENT_TEAM =
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
