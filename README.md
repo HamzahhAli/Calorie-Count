@@ -1,8 +1,7 @@
 # Calorie Count
 
 Track calories and macros per day. One Django REST backend serves both the
-TypeScript web app in this repo and the iOS app
-([calorie-count-mobile-ui](https://github.com/HamzahhAli/calorie-count-mobile-ui)).
+TypeScript web app in this repo and the SwiftUI iOS app.
 
 - **Backend:** Django 5.2 + Django REST Framework, SQLite, token auth (`caloriecount/`)
 - **Web app:** React + TypeScript + Vite, mobile friendly (`web/`)
