@@ -105,6 +105,13 @@ struct LookupResult: Codable, Identifiable, Equatable, Hashable {
     let portions: [Portion]?
 
     var macros: Macros { Macros(calories: calories, protein: protein, carbs: carbs, fat: fat) }
+
+    // `.convertFromSnakeCase` turns "per_100g" into "per100G" (Foundation capitalizes
+    // the letter after the digits), so that key has to be spelled out here.
+    enum CodingKeys: String, CodingKey {
+        case fdcId, name, brand, dataType, calories, protein, carbs, fat, servingQty, servingUnit, portions
+        case per100g = "per100G"
+    }
 }
 
 /// Converts a quantity + unit to grams, using USDA portions for labels like "cup".
