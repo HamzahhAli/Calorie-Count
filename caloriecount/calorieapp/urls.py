@@ -1,12 +1,24 @@
-from django.urls import path, include
-from . import views as v
+from django.urls import include, path
+from rest_framework.routers import SimpleRouter
+
+from . import views
+
+router = SimpleRouter()
+router.register("foods", views.FoodEntryViewSet, basename="food")
+
+api_patterns = [
+    path("auth/register/", views.RegisterView.as_view(), name="register"),
+    path("auth/login/", views.LoginView.as_view(), name="login"),
+    path("auth/logout/", views.LogoutView.as_view(), name="logout"),
+    path("auth/me/", views.MeView.as_view(), name="me"),
+    path("limit/", views.LimitView.as_view(), name="limit"),
+    path("summary/", views.SummaryView.as_view(), name="summary"),
+    path("history/", views.HistoryView.as_view(), name="history"),
+    path("lookup/", views.LookupView.as_view(), name="lookup"),
+    path("lookup/<int:fdc_id>/", views.LookupDetailView.as_view(), name="lookup-detail"),
+    path("", include(router.urls)),
+]
 
 urlpatterns = [
-    # path('', v.count),
-    path('foodinfo/', v.foodinfo, name = 'foodinfo'),
-    path('', v.count, name='count'),
-    path('deleteitem/<int:item_id>/', v.deleteItem, name = 'deleteitem'),
-    path('calorielimit/<int:pk>/', v.CalLimit, name = 'calorielimit'),
-    path('numbers/', v.numbers, name = 'numbers')
-    
+    path("api/", include(api_patterns)),
 ]

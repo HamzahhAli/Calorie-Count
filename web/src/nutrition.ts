@@ -1,0 +1,46 @@
+import type { Macros, Portion } from "./types";
+
+/** Units every food supports, in grams. Food-specific portions are added on top. */
+export const BASE_UNITS: Portion[] = [
+  { label: "g", grams: 1 },
+  { label: "oz", grams: 28.3495 },
+];
+
+export function unitOptions(portions: Portion[]): Portion[] {
+  return [...portions, ...BASE_UNITS];
+}
+
+export function gramsFor(qty: number, unit: string, portions: Portion[]): number {
+  const match = unitOptions(portions).find((p) => p.label === unit);
+  return qty * (match ? match.grams : 1);
+}
+
+const round1 = (value: number) => Math.round(value * 10) / 10;
+
+/** Scales per-100 g macros to a portion. */
+export function scaleMacros(per100g: Macros, grams: number): Macros {
+  const factor = grams / 100;
+  return {
+    calories: Math.round(per100g.calories * factor),
+    protein: round1(per100g.protein * factor),
+    carbs: round1(per100g.carbs * factor),
+    fat: round1(per100g.fat * factor),
+  };
+}
+
+export function todayISO(now = new Date()): string {
+  const offset = now.getTimezoneOffset() * 60_000;
+  return new Date(now.getTime() - offset).toISOString().slice(0, 10);
+}
+
+export function shiftDate(iso: string, days: number): string {
+  const date = new Date(`${iso}T12:00:00`);
+  date.setDate(date.getDate() + days);
+  return todayISO(date);
+}
+
+export function formatDay(iso: string, today = todayISO()): string {
+  if (iso === today) return "Today";
+  if (iso === shiftDate(today, -1)) return "Yesterday";
+  return new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+}
