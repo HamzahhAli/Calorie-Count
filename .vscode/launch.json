@@ -1,0 +1,50 @@
+{
+  // Run and Debug configs for Calorie Count.
+  // Paths assume the layout from the backend rebuild: Django in caloriecount/,
+  // Vite + React TypeScript web app in web/, requirements.txt and .env at the repo root.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Backend: Django runserver",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/caloriecount/manage.py",
+      "args": ["runserver", "127.0.0.1:8000"],
+      "cwd": "${workspaceFolder}/caloriecount",
+      "django": true,
+      "justMyCode": true,
+      "envFile": "${workspaceFolder}/.env",
+      "env": {
+        "DJANGO_DEBUG": "true"
+      },
+      "preLaunchTask": "Django: migrate",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Web: Vite dev server",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run dev",
+      "cwd": "${workspaceFolder}/web"
+    },
+    {
+      "name": "Web: open in Chrome",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:5173",
+      "webRoot": "${workspaceFolder}/web"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Full stack: Django + Vite",
+      "configurations": ["Backend: Django runserver", "Web: Vite dev server"],
+      "stopAll": true
+    },
+    {
+      "name": "Full stack + Chrome",
+      "configurations": ["Backend: Django runserver", "Web: Vite dev server", "Web: open in Chrome"],
+      "stopAll": true
+    }
+  ]
+}

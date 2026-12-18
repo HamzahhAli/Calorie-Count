@@ -1,0 +1,36 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Django: migrate",
+      "type": "shell",
+      "command": "${command:python.interpreterPath}",
+      "args": ["manage.py", "migrate", "--noinput"],
+      "options": {
+        "cwd": "${workspaceFolder}/caloriecount",
+        "env": { "DJANGO_DEBUG": "true" }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Setup: install Python deps",
+      "type": "shell",
+      "command": "${command:python.interpreterPath}",
+      "args": ["-m", "pip", "install", "-r", "requirements.txt"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Setup: install web deps",
+      "type": "shell",
+      "command": "npm install",
+      "options": { "cwd": "${workspaceFolder}/web" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Setup: install all deps",
+      "dependsOn": ["Setup: install Python deps", "Setup: install web deps"],
+      "problemMatcher": []
+    }
+  ]
+}
