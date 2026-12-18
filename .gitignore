@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Django
+caloriecount/db.sqlite3
+caloriecount/staticfiles/
+*.sqlite3
+
+# Web app
+web/node_modules/
+web/dist/
+
+# Editors / OS
+.DS_Store
+.idea/
