@@ -44,3 +44,27 @@ export function formatDay(iso: string, today = todayISO()): string {
   if (iso === shiftDate(today, -1)) return "Yesterday";
   return new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
 }
+
+export interface GoalProgress {
+  /** Share of the goal reached, as a whole percent (can exceed 100). */
+  percent: number;
+  /** Fill width for a bar, clamped to 0..100. */
+  fill: number;
+  /** Calories left to reach the goal; 0 once it is reached. */
+  remaining: number;
+  /** Calories past the goal; 0 until it is passed. */
+  over: number;
+}
+
+/** Progress of a day's calories toward a goal (food eaten or exercise burned). */
+export function goalProgress(value: number, goal: number): GoalProgress {
+  const safeValue = Math.max(0, value || 0);
+  if (!goal || goal <= 0) return { percent: 0, fill: 0, remaining: 0, over: Math.round(safeValue) };
+  const percent = Math.round((safeValue / goal) * 100);
+  return {
+    percent,
+    fill: Math.min(100, (safeValue / goal) * 100),
+    remaining: Math.max(0, Math.round(goal - safeValue)),
+    over: Math.max(0, Math.round(safeValue - goal)),
+  };
+}

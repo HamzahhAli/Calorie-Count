@@ -4,6 +4,7 @@ import { formatDay, shiftDate, todayISO } from "../nutrition";
 import type { DaySummary, FoodEntry } from "../types";
 import AddFood from "./AddFood";
 import CalorieRing from "./CalorieRing";
+import GoalLine from "./GoalLine";
 
 export default function TodayScreen() {
   const [date, setDate] = useState(todayISO());
@@ -57,6 +58,18 @@ export default function TodayScreen() {
             <Macro label="Protein" value={summary.total_protein} />
             <Macro label="Carbs" value={summary.total_carbs} />
             <Macro label="Fat" value={summary.total_fat} />
+          </div>
+          <div className="goal-lines">
+            <GoalLine label="Food" value={summary.total_calories} goal={summary.daily_limit} verb="eaten" />
+            {summary.fitness_goal != null && summary.total_burned != null && (
+              <GoalLine
+                label="Fitness"
+                value={summary.total_burned}
+                goal={summary.fitness_goal}
+                verb="burned"
+                overIsGood
+              />
+            )}
           </div>
         </section>
       )}

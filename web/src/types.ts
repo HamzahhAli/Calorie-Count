@@ -37,6 +37,10 @@ export interface DaySummary {
   entry_count: number;
   daily_limit: number;
   remaining: number;
+  /** Daily exercise burn goal; present once the fitness API is on the server. */
+  fitness_goal?: number;
+  /** Calories burned from workouts that day; present once the fitness API is on the server. */
+  total_burned?: number;
 }
 
 export interface Portion {
