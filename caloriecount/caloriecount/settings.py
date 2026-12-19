@@ -155,3 +155,24 @@ CORS_ALLOWED_ORIGINS = env_list(
 # key at https://fdc.nal.usda.gov/api-key-signup
 USDA_API_KEY = os.environ.get("USDA_API_KEY", "DEMO_KEY")
 USDA_API_BASE = os.environ.get("USDA_API_BASE", "https://api.nal.usda.gov/fdc/v1")
+
+# ---- Fitness apps -----------------------------------------------------------
+# Public URL of this server, used to build OAuth redirect URLs
+# ({PUBLIC_BASE_URL}/api/integrations/<app>/callback/). Leave empty to use the
+# host of the incoming request. With the Vite dev server use http://localhost:5173.
+PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "").rstrip("/")
+# Where the browser lands after connecting an app. "?connected=<app>" or
+# "?fitness_error=<message>" is appended.
+FITNESS_RETURN_URL = os.environ.get("FITNESS_RETURN_URL", "/")
+
+# Strava: create an app at https://www.strava.com/settings/api
+STRAVA_CLIENT_ID = os.environ.get("STRAVA_CLIENT_ID", "")
+STRAVA_CLIENT_SECRET = os.environ.get("STRAVA_CLIENT_SECRET", "")
+# Strava announced api-v3.strava.com as the new base URL from 2027-01-04.
+STRAVA_API_BASE = os.environ.get("STRAVA_API_BASE", "https://www.strava.com/api/v3")
+
+# Fitbit / Pixel Watch via the Google Health API (replaced the Fitbit Web API).
+# OAuth client from https://console.cloud.google.com/apis/credentials
+GOOGLE_HEALTH_CLIENT_ID = os.environ.get("GOOGLE_HEALTH_CLIENT_ID", "")
+GOOGLE_HEALTH_CLIENT_SECRET = os.environ.get("GOOGLE_HEALTH_CLIENT_SECRET", "")
+GOOGLE_HEALTH_API_BASE = os.environ.get("GOOGLE_HEALTH_API_BASE", "https://health.googleapis.com/v4")

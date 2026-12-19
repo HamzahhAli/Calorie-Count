@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, getToken, setToken } from "./api";
+import { takeOAuthResult } from "./fitness";
 import AuthScreen from "./components/AuthScreen";
 import HistoryScreen from "./components/HistoryScreen";
 import SettingsScreen from "./components/SettingsScreen";
@@ -17,7 +18,9 @@ const TABS: { id: Tab; label: string }[] = [
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [checking, setChecking] = useState(Boolean(getToken()));
-  const [tab, setTab] = useState<Tab>("today");
+  // Coming back from a fitness app sign-in lands on Settings with the result.
+  const [oauthNotice] = useState(() => takeOAuthResult());
+  const [tab, setTab] = useState<Tab>(oauthNotice ? "settings" : "today");
 
   useEffect(() => {
     if (!getToken()) return;
@@ -61,7 +64,7 @@ export default function App() {
       <main>
         {tab === "today" && <TodayScreen />}
         {tab === "history" && <HistoryScreen />}
-        {tab === "settings" && <SettingsScreen user={user} onSignOut={signOut} />}
+        {tab === "settings" && <SettingsScreen user={user} onSignOut={signOut} oauthNotice={oauthNotice} />}
       </main>
     </div>
   );
