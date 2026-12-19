@@ -6,6 +6,7 @@ import type { Activity, DaySummary, FoodEntry, Workout } from "../types";
 import AddFood from "./AddFood";
 import AddWorkout from "./AddWorkout";
 import CalorieRing from "./CalorieRing";
+import FoodThumb from "./FoodThumb";
 import GoalLine from "./GoalLine";
 
 export default function TodayScreen() {
@@ -109,7 +110,7 @@ export default function TodayScreen() {
 
       <section className="card">
         <div className="row-between">
-          <h2>Foods</h2>
+          <h2 className="eyebrow">Foods</h2>
           <button className="primary" onClick={() => setAdding("food")}>
             + Add food
           </button>
@@ -120,7 +121,8 @@ export default function TodayScreen() {
           <ul className="entries">
             {entries.map((entry) => (
               <li key={entry.id}>
-                <div>
+                <FoodThumb name={entry.name} />
+                <div className="entry-main">
                   <div className="entry-name">{entry.name}</div>
                   <div className="muted small">
                     {entry.serving_qty} × {entry.serving_unit} · P {entry.protein}g · C {entry.carbs}g · F {entry.fat}g
@@ -141,7 +143,7 @@ export default function TodayScreen() {
 
       <section className="card">
         <div className="row-between">
-          <h2>Workouts</h2>
+          <h2 className="eyebrow">Workouts</h2>
           <button className="primary fitness" onClick={() => setAdding("workout")} disabled={activities.length === 0}>
             + Add workout
           </button>
@@ -152,7 +154,7 @@ export default function TodayScreen() {
           <ul className="entries">
             {workouts.map((workout) => (
               <li key={workout.id}>
-                <div>
+                <div className="entry-main">
                   <div className="entry-name">
                     {workout.name || activityLabel(workout.activity)}
                     {workout.source !== "manual" && <span className="badge">{SOURCE_LABELS[workout.source]}</span>}

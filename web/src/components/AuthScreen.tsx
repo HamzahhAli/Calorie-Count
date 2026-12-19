@@ -1,12 +1,16 @@
 import { useState, type FormEvent } from "react";
 import { api } from "../api";
+import type { Theme } from "../theme";
 import type { User } from "../types";
+import ThemeToggle from "./ThemeToggle";
 
 interface Props {
   onAuthed: (token: string, user: User) => void;
+  theme: Theme;
+  onThemeChange: (theme: Theme) => void;
 }
 
-export default function AuthScreen({ onAuthed }: Props) {
+export default function AuthScreen({ onAuthed, theme, onThemeChange }: Props) {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -31,8 +35,11 @@ export default function AuthScreen({ onAuthed }: Props) {
 
   return (
     <div className="auth">
-      <h1>Calorie Count</h1>
-      <p className="muted">Track what you eat, one day at a time.</p>
+      <div className="auth-toggle">
+        <ThemeToggle theme={theme} onChange={onThemeChange} />
+      </div>
+      <span className="eyebrow">Calorie Count</span>
+      <h1>Track what you eat, one day at a time.</h1>
       <form className="card stack" onSubmit={submit}>
         <h2>{mode === "login" ? "Sign in" : "Create account"}</h2>
         <label>

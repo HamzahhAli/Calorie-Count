@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import type { Integration } from "../types";
+import AppLogo from "./AppLogos";
 
 interface Props {
   /** Result of a sign-in redirect, shown once. */
@@ -75,13 +76,14 @@ export default function ConnectedApps({ notice }: Props) {
 
   return (
     <section className="card stack">
-      <h2>Connected apps</h2>
+      <h2 className="eyebrow">Connected apps</h2>
       {message && <p className="success">{message}</p>}
       {error && <p className="error">{error}</p>}
       <ul className="apps">
         {apps.map((app) => (
           <li key={app.provider}>
-            <div>
+            <AppLogo provider={app.provider} />
+            <div className="app-info">
               <div className="entry-name">{app.name}</div>
               <div className="muted small">{DESCRIPTIONS[app.provider]}</div>
               {app.connected && <div className="muted small">Last synced {when(app.last_synced_at)}</div>}
@@ -91,12 +93,18 @@ export default function ConnectedApps({ notice }: Props) {
             </div>
             <div className="app-actions">
               {app.kind === "oauth" && !app.connected && (
-                <button className="primary" disabled={!app.configured || busy !== null} onClick={() => connect(app)}>
+                <button
+                  className="connect"
+                  disabled={!app.configured || busy !== null}
+                  onClick={() => connect(app)}
+                  aria-label={`Connect ${app.name}`}
+                >
+                  <AppLogo provider={app.provider} size={20} />
                   Connect
                 </button>
               )}
               {app.kind === "oauth" && app.connected && (
-                <button disabled={busy !== null} onClick={() => sync(app)}>
+                <button className="ghost" disabled={busy !== null} onClick={() => sync(app)}>
                   {busy === app.provider ? "Syncing…" : "Sync now"}
                 </button>
               )}

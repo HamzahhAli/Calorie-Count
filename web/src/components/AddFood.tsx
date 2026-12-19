@@ -2,6 +2,8 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { api } from "../api";
 import { gramsFor, scaleMacros, unitOptions } from "../nutrition";
 import type { LookupResult, Macros, Portion } from "../types";
+import FoodSearch from "./FoodSearch";
+import FoodThumb from "./FoodThumb";
 
 interface Props {
   date: string;
@@ -25,11 +27,6 @@ const toNumber = (value: string) => {
 };
 
 export default function AddFood({ date, onClose, onSaved }: Props) {
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState<LookupResult[]>([]);
-  const [searching, setSearching] = useState(false);
-  const [searchError, setSearchError] = useState("");
-
   const [selected, setSelected] = useState<LookupResult | null>(null);
   const [portions, setPortions] = useState<Portion[]>([]);
   const [qty, setQty] = useState("100");
@@ -52,26 +49,9 @@ export default function AddFood({ date, onClose, onSaved }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const search = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!query.trim()) return;
-    setSearching(true);
-    setSearchError("");
-    try {
-      const found = await api.lookup(query.trim());
-      setResults(found);
-      if (found.length === 0) setSearchError("No matches. Try a simpler name, or enter the numbers yourself.");
-    } catch (err) {
-      setSearchError((err as Error).message);
-    } finally {
-      setSearching(false);
-    }
-  };
-
   const choose = async (food: LookupResult) => {
     setSelected(food);
     setPortions(food.portions);
-    setResults([]);
     setFields((current) => ({ ...current, name: food.brand ? `${food.name} (${food.brand})` : food.name }));
     const serving = food.portions[0];
     setQty(serving ? "1" : "100");
@@ -140,35 +120,21 @@ export default function AddFood({ date, onClose, onSaved }: Props) {
           </button>
         </div>
 
-        <form className="search" onSubmit={search}>
-          <input
-            type="search"
-            placeholder="Look up a food, e.g. banana"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            autoFocus
-          />
-          <button disabled={searching}>{searching ? "…" : "Search"}</button>
-        </form>
-        {searchError && <p className="error small">{searchError}</p>}
-
-        {results.length > 0 && (
-          <ul className="results">
-            {results.map((food) => (
-              <li key={food.fdc_id}>
-                <button type="button" onClick={() => choose(food)}>
-                  <span>
-                    <span className="entry-name">{food.name}</span>
-                    {food.brand && <span className="muted small"> · {food.brand}</span>}
-                  </span>
-                  <span className="muted small">{Math.round(food.per_100g.calories)} kcal / 100 g</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+        <FoodSearch onChoose={choose} />
 
         <form className="stack" onSubmit={save}>
+          {selected && (
+            <div className="picked">
+              <FoodThumb name={selected.name} gtin={selected.gtin} />
+              <div className="combo-text">
+                <span className="entry-name">{selected.name}</span>
+                <span className="muted small">
+                  {selected.brand ? `${selected.brand} · ` : ""}
+                  {Math.round(selected.per_100g.calories)} kcal per 100 g
+                </span>
+              </div>
+            </div>
+          )}
           {selected && (
             <div className="portion">
               <label>
