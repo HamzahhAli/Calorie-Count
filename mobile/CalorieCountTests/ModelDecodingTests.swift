@@ -42,6 +42,24 @@ final class ModelDecodingTests: XCTestCase {
         """.data(using: .utf8)!
         let s = try APIClient.decoder.decode(DaySummary.self, from: json)
         XCTAssertEqual(s.progress ?? 0, 0.75, accuracy: 0.0001)
+        XCTAssertEqual(s.foodGoal?.percent, 75)
+        XCTAssertEqual(s.foodGoal?.detailText, "75% · 500 kcal left")
+        XCTAssertNil(s.fitnessProgress, "no fitness fields from older backends")
+    }
+
+    func testSummaryFitnessProgress() throws {
+        let json = """
+        {"date": "2026-12-18", "total_calories": 2200, "total_protein": 80, "total_carbs": 150,
+         "total_fat": 50, "daily_limit": 2000, "remaining": -200,
+         "fitness_goal": 500, "total_burned": 320.5}
+        """.data(using: .utf8)!
+        let s = try APIClient.decoder.decode(DaySummary.self, from: json)
+        XCTAssertEqual(s.foodGoal?.detailText, "110% · 200 kcal over")
+        XCTAssertEqual(s.foodGoal?.isOver, true)
+        let fit = try XCTUnwrap(s.fitnessProgress)
+        XCTAssertEqual(fit.percent, 64)
+        XCTAssertEqual(fit.detailText, "64% · 180 kcal left")
+        XCTAssertTrue(fit.overIsGood)
     }
 
     func testPortionMath() {

@@ -75,11 +75,46 @@ struct DaySummary: Codable, Identifiable, Equatable {
     let totalFat: Double
     let dailyLimit: Double?
     let remaining: Double?
+    /// Daily workout calorie goal and the calories burned so far. Optional: older
+    /// backends don't send them, and the fitness line is hidden until both arrive.
+    var fitnessGoal: Double? = nil
+    var totalBurned: Double? = nil
+
+    var foodGoal: GoalProgress? {
+        guard let limit = dailyLimit, limit > 0 else { return nil }
+        return GoalProgress(value: totalCalories, goal: limit, overIsGood: false)
+    }
+
+    var fitnessProgress: GoalProgress? {
+        guard let goal = fitnessGoal, goal > 0, let burned = totalBurned else { return nil }
+        return GoalProgress(value: burned, goal: goal, overIsGood: true)
+    }
 
     /// 0...1+ share of the limit eaten; nil when no limit is set.
     var progress: Double? {
         guard let limit = dailyLimit, limit > 0 else { return nil }
         return totalCalories / limit
+    }
+}
+
+/// How far a value is toward a goal. Food over the goal is bad; fitness over the goal is good.
+struct GoalProgress: Equatable {
+    let value: Double
+    let goal: Double
+    let overIsGood: Bool
+
+    /// 0...1+ share of the goal reached.
+    var fraction: Double { goal > 0 ? value / goal : 0 }
+    var percent: Int { Int((fraction * 100).rounded()) }
+    /// Positive while short of the goal, negative once past it.
+    var remaining: Double { goal - value }
+    var isOver: Bool { value > goal }
+
+    /// e.g. "62% · 750 kcal left" or "110% · 50 kcal over".
+    var detailText: String {
+        let amount = Int(abs(remaining).rounded())
+        let tail = remaining >= 0 ? "\(amount) kcal left" : "\(amount) kcal over"
+        return "\(percent)% · \(tail)"
     }
 }
 

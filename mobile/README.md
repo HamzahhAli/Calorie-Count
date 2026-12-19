@@ -10,6 +10,7 @@ This lives in `mobile/` for now and is self-contained, so it can move to its own
 
 - Sign in / create account (DRF token auth, token stored in the Keychain)
 - Daily log: calories ring against your limit, protein/carbs/fat totals, swipe to delete, tap to edit
+- Goal lines for food (calories eaten vs. your limit) and fitness (workout calories vs. `fitness_goal`, shown when the backend sends `fitness_goal` and `total_burned`). Tap a line, or hover with a pointer on iPad, to see the percentage and kcal left or over
 - Add food with USDA FoodData Central lookup (via the backend): pick a result and name, portion
   and macros autofill; change the amount or unit (g, oz, cup, tbsp, …) and macros recalculate
 - History: 7/30-day chart against your limit

@@ -70,6 +70,19 @@ struct SummaryCard: View {
     let summary: DaySummary?
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            header
+            if let food = summary?.foodGoal {
+                GoalLine(title: "Food", progress: food)
+            }
+            if let fitness = summary?.fitnessProgress {
+                GoalLine(title: "Fitness", progress: fitness, tint: .orange)
+            }
+        }
+        .padding(.vertical, 8)
+    }
+
+    private var header: some View {
         HStack(spacing: 20) {
             CalorieRing(progress: summary?.progress ?? 0)
                 .frame(width: 96, height: 96)
@@ -97,7 +110,6 @@ struct SummaryCard: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(.vertical, 8)
     }
 }
 
