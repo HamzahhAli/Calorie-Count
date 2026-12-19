@@ -28,6 +28,7 @@ api_patterns = [
     path("energy/", views.EnergyView.as_view(), name="energy"),
     path("energy/history/", views.EnergyHistoryView.as_view(), name="energy-history"),
     path("lookup/", views.LookupView.as_view(), name="lookup"),
+    path("lookup/image/", views.LookupImageView.as_view(), name="lookup-image"),
     path("lookup/<int:fdc_id>/", views.LookupDetailView.as_view(), name="lookup-detail"),
     path("", include(router.urls)),
 ]

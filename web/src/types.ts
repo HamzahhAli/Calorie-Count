@@ -113,6 +113,8 @@ export interface LookupResult extends Macros {
   grams: number;
   per_100g: Macros;
   portions: Portion[];
+  /** Barcode of branded foods ("" for generic ones). */
+  gtin: string;
 }
 
 export type Sex = "male" | "female" | "";

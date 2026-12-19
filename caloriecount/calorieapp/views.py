@@ -13,7 +13,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import activities, energy, fitness, usda
+from . import activities, energy, fitness, food_images, usda
 from .models import DailySteps, FitnessConnection, FoodEntry, Profile, WorkoutEntry, WorkoutSource, body_weight_kg
 from .serializers import (
     FoodEntrySerializer,
@@ -560,6 +560,16 @@ class LookupDetailView(APIView):
             return Response(food.scaled(qty, unit))
         except usda.UnknownUnit as exc:
             raise ValidationError({"unit": str(exc)})
+
+
+class LookupImageView(APIView):
+    """Photo for a branded food's barcode: {"image_url": str | null}."""
+
+    def get(self, request):
+        barcode = (request.query_params.get("gtin") or "").strip()
+        if not food_images.normalize_barcode(barcode):
+            raise ValidationError({"gtin": "Give the food's barcode (8 to 14 digits)."})
+        return Response({"image_url": food_images.image_for_barcode(barcode)})
 
 
 # ---- Web app ----------------------------------------------------------------

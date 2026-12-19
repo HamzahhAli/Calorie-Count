@@ -93,7 +93,7 @@ export default function BodyStatsForm({ onSuggestLimit }: Props) {
   return (
     <form className="card stack" onSubmit={save}>
       <div className="row-between">
-        <h2>Body stats</h2>
+        <h2 className="eyebrow">Body stats</h2>
         <div className="segmented" role="group" aria-label="Units">
           <button type="button" className={imperial ? "" : "active"} onClick={() => switchUnits(false)}>
             kg/cm

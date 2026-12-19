@@ -155,6 +155,8 @@ CORS_ALLOWED_ORIGINS = env_list(
 # key at https://fdc.nal.usda.gov/api-key-signup
 USDA_API_KEY = os.environ.get("USDA_API_KEY", "DEMO_KEY")
 USDA_API_BASE = os.environ.get("USDA_API_BASE", "https://api.nal.usda.gov/fdc/v1")
+# Product photos for branded foods (USDA has none). No key needed.
+OPEN_FOOD_FACTS_BASE = os.environ.get("OPEN_FOOD_FACTS_BASE", "https://world.openfoodfacts.org")
 
 # ---- Fitness apps -----------------------------------------------------------
 # Public URL of this server, used to build OAuth redirect URLs

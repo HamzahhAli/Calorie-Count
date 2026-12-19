@@ -42,7 +42,7 @@ python caloriecount/manage.py runserver   # web app at http://127.0.0.1:8000
 | `DJANGO_SECRET_KEY` | none | Required unless `DJANGO_DEBUG=true` |
 | `DJANGO_DEBUG` | `false` | `true` for local development |
 | `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1,[::1]` | Comma separated |
-| `USDA_API_KEY` | `DEMO_KEY` | Free key at https://fdc.nal.usda.gov/api-key-signup. `DEMO_KEY` is limited to about 30 requests an hour |
+| `USDA_API_KEY` | `DEMO_KEY` | Free key at https://fdc.nal.usda.gov/api-key-signup. `DEMO_KEY` is limited to about 30 requests an hour, which the search-as-you-type box uses up quickly, so set your own key |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` in debug | Only needed for browsers on another origin. Native iOS needs none |
 | `SQLITE_PATH` | `caloriecount/db.sqlite3` | |
 | `DJANGO_TIME_ZONE` | `UTC` | Decides "today" when a request doesn't send a date |
@@ -189,6 +189,7 @@ the burn, net and balance fields are null.
 | Method | Path | Notes |
 | --- | --- | --- |
 | GET | `/api/lookup/?query=apple&qty=100&unit=g` | Up to 10 matches, each scaled to `qty` × `unit`. `unit` is `g`, `oz`, `lb`, `kg`, `ml` or `serving` (label serving for branded foods, 100 g otherwise). Defaults `qty=100`, `unit=g` |
+| GET | `/api/lookup/image/?gtin=00051500255162` | `{"image_url": "https://…" \| null}`: a product photo from [Open Food Facts](https://world.openfoodfacts.org) for a branded food's barcode (the `gtin` field of lookup results). USDA has no images; generic foods have no barcode, so the web app shows an emoji placeholder. Cached for a week |
 | GET | `/api/lookup/{fdc_id}/?qty=1&unit=1 cup, chopped` | One food with its full list of household portions. `unit` can also be any portion `label` |
 
 Each result:

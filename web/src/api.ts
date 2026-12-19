@@ -48,7 +48,7 @@ export function errorMessage(body: unknown, fallback: string): string {
   return parts.join(" ") || fallback;
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   const token = getToken();
   if (token) headers.Authorization = `Token ${token}`;
@@ -58,6 +58,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
+    signal,
   });
   if (response.status === 204) return undefined as T;
   const data = await response.json().catch(() => null);
@@ -113,6 +114,9 @@ export const api = {
     request<SyncResult>("POST", `/integrations/${provider}/sync/`, { days }),
   disconnectIntegration: (provider: string) => request<void>("DELETE", `/integrations/${provider}/`),
 
-  lookup: (query: string) => request<LookupResult[]>("GET", `/lookup/${qs({ query, qty: 100, unit: "g" })}`),
+  lookup: (query: string, signal?: AbortSignal) =>
+    request<LookupResult[]>("GET", `/lookup/${qs({ query, qty: 100, unit: "g" })}`, undefined, signal),
+  /** Product photo for a branded food's barcode (from Open Food Facts), or null. */
+  lookupImage: (gtin: string) => request<{ image_url: string | null }>("GET", `/lookup/image/${qs({ gtin })}`),
   lookupFood: (fdcId: number) => request<LookupResult>("GET", `/lookup/${fdcId}/${qs({ qty: 100, unit: "g" })}`),
 };

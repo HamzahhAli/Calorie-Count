@@ -34,7 +34,7 @@ export default function EnergyCard({ date, refreshKey, onEditProfile }: Props) {
   if (!energy.profile_complete) {
     return (
       <section className="card stack energy">
-        <h2>Net calories</h2>
+        <h2 className="eyebrow">Net calories</h2>
         <p className="muted">
           Add your height, weight and birth date to see how many calories you burn just by existing (your BMR), and whether
           you're in a deficit or a surplus.
@@ -54,7 +54,7 @@ export default function EnergyCard({ date, refreshKey, onEditProfile }: Props) {
   return (
     <section className="card stack energy">
       <div className="row-between">
-        <h2>Net calories</h2>
+        <h2 className="eyebrow">Net calories</h2>
         <span className={`badge ${balance}`}>{describeBalance(energy.net_calories, energy.balance)}</span>
       </div>
       <dl className="energy-rows">
