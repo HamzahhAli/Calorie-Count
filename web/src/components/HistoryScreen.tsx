@@ -22,6 +22,9 @@ export default function HistoryScreen() {
 
   const logged = history.filter((d) => d.entry_count > 0);
   const average = logged.length ? Math.round(logged.reduce((sum, d) => sum + d.total_calories, 0) / logged.length) : 0;
+  const active = history.filter((d) => d.workout_count > 0);
+  const burned = Math.round(history.reduce((sum, d) => sum + d.total_burned, 0));
+  const goalDays = history.filter((d) => d.fitness_goal > 0 && d.total_burned >= d.fitness_goal).length;
   // Leave headroom so the limit marker never sits on the right edge.
   const peak = 1.15 * Math.max(1, ...history.map((d) => Math.max(d.total_calories, d.daily_limit)));
 
@@ -44,6 +47,11 @@ export default function HistoryScreen() {
             ? `Average ${average} kcal on ${logged.length} logged day${logged.length === 1 ? "" : "s"}.`
             : "No foods logged in this period."}
         </p>
+        <p className="muted">
+          {active.length
+            ? `Burned ${burned} kcal over ${active.length} workout day${active.length === 1 ? "" : "s"}, hit your fitness goal on ${goalDays}.`
+            : "No workouts in this period."}
+        </p>
         <ul className="history">
           {history.map((day) => (
             <li key={day.date}>
@@ -56,6 +64,9 @@ export default function HistoryScreen() {
                 <span className="bar-limit" style={{ left: `${(day.daily_limit / peak) * 100}%` }} />
               </span>
               <span className="history-kcal">{Math.round(day.total_calories)}</span>
+              <span className="history-kcal burn" title="Burned from workouts">
+                {day.total_burned ? `−${Math.round(day.total_burned)}` : ""}
+              </span>
             </li>
           ))}
         </ul>
