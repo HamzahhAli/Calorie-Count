@@ -78,7 +78,7 @@ Errors come back as `{"detail": "message"}` or, for validation errors,
 | POST | `/api/auth/register/` | `{username, password, email?}` | 201 `{token, user: {id, username, email}}` |
 | POST | `/api/auth/login/` | `{username, password}` | 200 `{token, user}` (400 if wrong) |
 | POST | `/api/auth/logout/` | none | 204, deletes the token |
-| GET | `/api/auth/me/` | | `{id, username, email, daily_limit}` |
+| GET | `/api/auth/me/` | | `{id, username, email, daily_limit}` (body stats are at `/api/profile/`) |
 
 Passwords must pass Django's validators (8+ characters, not all numbers, not common).
 
@@ -133,6 +133,56 @@ Clients should send `date` in the user's local time zone.
 ```
 
 `remaining` goes negative when the user is over their limit.
+
+### Body stats and net calories
+
+Net calories answer "am I in a deficit?". For each day:
+
+```
+burned = BMR × activity factor + workout calories + step calories
+net    = food eaten − burned          (negative = deficit, positive = surplus)
+```
+
+- **BMR** (calories burned just by existing) uses Mifflin-St Jeor:
+  `10 × kg + 6.25 × cm − 5 × age + 5` for men, `− 161` for women, and the
+  midpoint `− 78` when sex isn't given.
+- **Activity factor** covers normal daily movement and digestion: sedentary 1.2,
+  light 1.375, moderate 1.55, active 1.725, very_active 1.9. Users who log
+  workouts and steps should pick sedentary so activity isn't counted twice.
+- **Workouts and steps** come from the fitness tables (`WorkoutEntry`,
+  `DailySteps`) when they exist. Steps add `steps × kg × 0.5 / 1300` kcal
+  (ACSM walking cost above resting). Steps implied by a logged run, walk or
+  hike (`distance_km × 1300`) are taken off first so they aren't counted twice.
+- Within ±100 kcal of even is `maintenance`. 7,700 kcal ≈ 1 kg of body fat.
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/api/profile/` | `{daily_limit, sex, birth_date, height_cm, weight_kg, activity_level, age, bmr, maintenance_calories, bmi, missing}`. The last five are computed. `missing` lists the fields still needed for BMR |
+| PATCH | `/api/profile/` | Any of `daily_limit`, `sex` (`male`, `female`, `""`), `birth_date` (YYYY-MM-DD, age 13 to 120), `height_cm` (50 to 272), `weight_kg` (20 to 400), `activity_level`. Metric only; clients convert |
+| GET | `/api/energy/?date=YYYY-MM-DD` | One day's balance (below) |
+| GET | `/api/energy/history/?days=7&end=YYYY-MM-DD` | `{start, end, profile_complete, logged_days, total_net_calories, average_net_calories, balance, estimated_weight_change_kg, days: [day balance + logged]}`. Days with no food logged are listed but left out of the totals |
+
+```json
+{
+  "date": "2026-12-18",
+  "profile_complete": true,
+  "missing": [],
+  "food_calories": 1280.0,
+  "bmr": 1797.5,
+  "activity_level": "sedentary",
+  "activity_factor": 1.2,
+  "baseline_burn": 2157.0,
+  "workout_calories": 0.0,
+  "steps": 0,
+  "step_calories": 0.0,
+  "total_burn": 2157.0,
+  "net_calories": -877.0,
+  "balance": "deficit"
+}
+```
+
+Until height, weight and birth date are set, `profile_complete` is false and
+the burn, net and balance fields are null.
 
 ### Food lookup (USDA FoodData Central)
 
@@ -231,6 +281,21 @@ Google Health API scopes are "restricted": for anyone other than test users
 on your OAuth consent screen, Google requires an app verification and security
 review. Strava apps start in single-player mode (only your own account) until
 Strava approves more athletes.
+
+## Data model
+
+| Table | What it holds | Relations |
+| --- | --- | --- |
+| `auth_user` + `Profile` | The users table: account, daily limit, fitness goal, body stats | `user.profile`, `user.food_entries`, `user.workouts`, `user.daily_steps`, `user.daily_logs` |
+| `FoodEntry` | One food eaten on a day | `entry.day` → `DailyLog`, back-populated as `log.food_entries` |
+| `WorkoutEntry`, `DailySteps` | Workouts (manual or synced) and daily step counts per source | `workout.day` / `steps.day` → `DailyLog`, back-populated as `log.workouts` and `log.step_counts` |
+| `DailyLog` | One row per user per day tying food and fitness together, with cached totals: food, BMR, burn, net, balance, and the weight used | `log.user`, `log.food_entries`, `log.workouts`, `log.step_counts` |
+
+`DailyLog` totals refresh automatically when a linked row is saved or deleted,
+and today's log refreshes when the profile changes. Past days keep the weight
+the user had then. `python manage.py recalculate_logs` rebuilds them all.
+The Django admin shows Users with their profile inline, and each daily log with
+its foods, workouts and steps.
 
 ## Project layout
 

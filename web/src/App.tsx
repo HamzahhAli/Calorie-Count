@@ -92,7 +92,7 @@ export default function App() {
         </div>
       </header>
       <main>
-        {tab === "today" && <TodayScreen />}
+        {tab === "today" && <TodayScreen onOpenSettings={() => setTab("settings")} />}
         {tab === "history" && <HistoryScreen />}
         {tab === "settings" && (
           <SettingsScreen

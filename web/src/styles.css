@@ -326,6 +326,19 @@ button.connect .app-logo { border-radius: 6px; box-shadow: none; }
 .bar-limit { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--muted); }
 .history-kcal { text-align: right; font-variant-numeric: tabular-nums; }
 
+/* Net calories */
+.badge { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; padding: 0.2rem 0.6rem; border-radius: 999px; white-space: nowrap; }
+.badge.deficit { background: var(--accent-soft); color: var(--accent-text); }
+.badge.surplus { background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--danger); }
+.badge.maintenance { background: var(--surface-strong); color: var(--muted); border: 1px solid var(--border); }
+.energy-rows { margin: 0; display: flex; flex-direction: column; }
+.energy-row { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.35rem 0; border-top: 1px solid var(--border); }
+.energy-row:first-child { border-top: none; }
+.energy-row dt { margin: 0; }
+.energy-row dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.energy-row.strong { font-weight: 600; }
+.stats-row { display: flex; justify-content: space-around; gap: 1rem; flex-wrap: wrap; }
+
 /* ---- Goal lines ------------------------------------------------------------- */
 .goal-lines { flex-basis: 100%; display: flex; flex-direction: column; gap: 0.9rem; }
 .goal-line { position: relative; display: flex; flex-direction: column; gap: 0.4rem; cursor: default; border-radius: 6px; outline-offset: 3px; }

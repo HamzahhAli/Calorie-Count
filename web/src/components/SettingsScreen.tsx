@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../api";
 import type { Theme } from "../theme";
 import type { User } from "../types";
+import BodyStatsForm from "./BodyStatsForm";
 import ConnectedApps from "./ConnectedApps";
 
 interface Props {
@@ -66,6 +67,7 @@ export default function SettingsScreen({ user, onSignOut, oauthNotice, theme, on
         {error && <p className="error">{error}</p>}
         <button className="primary">Save goals</button>
       </form>
+      <BodyStatsForm onSuggestLimit={(value) => setLimit(String(value))} />
       <section className="card stack">
         <h2 className="eyebrow">Appearance</h2>
         <div className="setting-row">

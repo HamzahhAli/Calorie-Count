@@ -1,7 +1,10 @@
 import type {
   Activity,
   AuthResponse,
+  BodyProfile,
+  DayEnergy,
   DaySummary,
+  EnergyHistory,
   FoodEntry,
   Goals,
   Integration,
@@ -90,6 +93,10 @@ export const api = {
   summary: (date: string) => request<DaySummary>("GET", `/summary/${qs({ date })}`),
   history: (days: number, end: string) => request<DaySummary[]>("GET", `/history/${qs({ days, end })}`),
 
+  profile: () => request<BodyProfile>("GET", "/profile/"),
+  updateProfile: (changes: Partial<BodyProfile>) => request<BodyProfile>("PATCH", "/profile/", changes),
+  energy: (date: string) => request<DayEnergy>("GET", `/energy/${qs({ date })}`),
+  energyHistory: (days: number, end: string) => request<EnergyHistory>("GET", `/energy/history/${qs({ days, end })}`),
   getGoals: () => request<Goals>("GET", "/goals/"),
   setGoals: (goals: Partial<Goals>) => request<Goals>("PATCH", "/goals/", goals),
 

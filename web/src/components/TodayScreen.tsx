@@ -6,10 +6,11 @@ import type { Activity, DaySummary, FoodEntry, Workout } from "../types";
 import AddFood from "./AddFood";
 import AddWorkout from "./AddWorkout";
 import CalorieRing from "./CalorieRing";
+import EnergyCard from "./EnergyCard";
 import FoodThumb from "./FoodThumb";
 import GoalLine from "./GoalLine";
 
-export default function TodayScreen() {
+export default function TodayScreen({ onOpenSettings }: { onOpenSettings?: () => void }) {
   const [date, setDate] = useState(todayISO());
   const [entries, setEntries] = useState<FoodEntry[]>([]);
   const [workouts, setWorkouts] = useState<Workout[]>([]);
@@ -17,6 +18,7 @@ export default function TodayScreen() {
   const [summary, setSummary] = useState<DaySummary | null>(null);
   const [adding, setAdding] = useState<"food" | "workout" | null>(null);
   const [error, setError] = useState("");
+  const [version, setVersion] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -24,6 +26,7 @@ export default function TodayScreen() {
       setEntries(foods);
       setWorkouts(dayWorkouts);
       setSummary(daySummary);
+      setVersion((v) => v + 1);
       setError("");
     } catch (err) {
       setError((err as Error).message);
@@ -107,6 +110,8 @@ export default function TodayScreen() {
           </div>
         </section>
       )}
+
+      <EnergyCard date={date} refreshKey={version} onEditProfile={onOpenSettings} />
 
       <section className="card">
         <div className="row-between">
