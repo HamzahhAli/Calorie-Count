@@ -1,4 +1,12 @@
-import type { AuthResponse, DaySummary, FoodEntry, LookupResult, NewFoodEntry, User } from "./types";
+import type {
+  AuthResponse,
+  DaySummary,
+  FoodEntry,
+  LookupResult,
+  NewFoodEntry,
+  SuggestionResponse,
+  User,
+} from "./types";
 
 const TOKEN_KEY = "calorie-count-token";
 
@@ -78,4 +86,7 @@ export const api = {
 
   lookup: (query: string) => request<LookupResult[]>("GET", `/lookup/${qs({ query, qty: 100, unit: "g" })}`),
   lookupFood: (fdcId: number) => request<LookupResult>("GET", `/lookup/${fdcId}/${qs({ qty: 100, unit: "g" })}`),
+
+  suggest: (date: string, preferences = "", meal = "") =>
+    request<SuggestionResponse>("POST", "/suggestions/", { date, preferences, meal }),
 };

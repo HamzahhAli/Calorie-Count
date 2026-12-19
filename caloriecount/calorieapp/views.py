@@ -10,9 +10,10 @@ from rest_framework.authtoken.models import Token
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from . import usda
+from . import suggestions, usda
 from .models import FoodEntry, Profile
 from .serializers import (
     FoodEntrySerializer,
@@ -226,6 +227,55 @@ class LookupDetailView(APIView):
             return Response(food.scaled(qty, unit))
         except usda.UnknownUnit as exc:
             raise ValidationError({"unit": str(exc)})
+
+
+# ---- AI meal suggestions (calorie-count-model service) -------------------
+
+
+class SuggestionsView(APIView):
+    """POST {date?, preferences?, meal?} -> foods that fit in the calories left that day.
+
+    Calories in the answer were checked against the USDA lookup by the model service; this view
+    also refuses an answer that would go over the remaining calories.
+    """
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "suggestions"
+
+    def post(self, request):
+        day = parse_date(request.data.get("date"))
+        preferences = str(request.data.get("preferences") or "").strip()[:500]
+        meal = str(request.data.get("meal") or "").strip()[:50]
+
+        entries = FoodEntry.objects.filter(user=request.user, date=day)
+        summary = build_summary(day, entries.aggregate(**TOTALS), get_profile(request.user).daily_limit)
+        payload = {
+            "date": summary["date"],
+            "daily_limit": summary["daily_limit"],
+            "consumed_calories": summary["total_calories"],
+            "remaining_calories": summary["remaining"],
+            "consumed_macros": {
+                "protein": summary["total_protein"],
+                "carbs": summary["total_carbs"],
+                "fat": summary["total_fat"],
+            },
+            "eaten_today": [{"name": e.name, "calories": e.calories} for e in entries[:100]],
+            "preferences": preferences,
+            "meal": meal,
+        }
+        try:
+            result = suggestions.request_suggestions(payload, request.auth.key)
+        except suggestions.SuggestionError as exc:
+            return Response({"detail": str(exc)}, status=exc.status)
+
+        total = result.get("total_calories") or 0
+        if total > summary["remaining"] and result.get("suggestions"):
+            return Response(
+                {"detail": "The suggestions came back over your remaining calories. Try again."},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+        result["date"] = summary["date"]
+        return Response(result)
 
 
 # ---- Web app ----------------------------------------------------------------

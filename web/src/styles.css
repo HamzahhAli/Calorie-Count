@@ -129,3 +129,10 @@ button.icon { border: none; background: none; color: var(--muted); padding: 0.4r
 .bar.over { background: var(--danger); }
 .bar-limit { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--muted); }
 .history-kcal { text-align: right; font-variant-numeric: tabular-nums; }
+
+.suggest-form { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; }
+.suggest-form input { grid-column: 1 / -1; }
+@media (min-width: 520px) {
+  .suggest-form { grid-template-columns: 1fr auto auto; }
+  .suggest-form input { grid-column: auto; }
+}

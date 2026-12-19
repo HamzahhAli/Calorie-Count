@@ -136,6 +136,8 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"]
     + (["rest_framework.renderers.BrowsableAPIRenderer"] if DEBUG else []),
     "COERCE_DECIMAL_TO_STRING": False,
+    # Each suggestion is a paid Claude API call, so cap them per user.
+    "DEFAULT_THROTTLE_RATES": {"suggestions": os.environ.get("SUGGESTIONS_RATE", "30/hour")},
 }
 
 CACHES = {
@@ -155,3 +157,9 @@ CORS_ALLOWED_ORIGINS = env_list(
 # key at https://fdc.nal.usda.gov/api-key-signup
 USDA_API_KEY = os.environ.get("USDA_API_KEY", "DEMO_KEY")
 USDA_API_BASE = os.environ.get("USDA_API_BASE", "https://api.nal.usda.gov/fdc/v1")
+
+# AI meal suggestions: the calorie-count-model service (separate repo). Leave the URL empty to
+# turn the feature off; /api/suggestions/ then answers 503.
+MODEL_SERVICE_URL = os.environ.get("MODEL_SERVICE_URL", "").rstrip("/")
+MODEL_SERVICE_KEY = os.environ.get("MODEL_SERVICE_KEY", "")
+MODEL_SERVICE_TIMEOUT = float(os.environ.get("MODEL_SERVICE_TIMEOUT", "120"))

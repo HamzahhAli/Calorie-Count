@@ -4,6 +4,7 @@ import { formatDay, shiftDate, todayISO } from "../nutrition";
 import type { DaySummary, FoodEntry } from "../types";
 import AddFood from "./AddFood";
 import CalorieRing from "./CalorieRing";
+import Suggestions from "./Suggestions";
 
 export default function TodayScreen() {
   const [date, setDate] = useState(todayISO());
@@ -92,6 +93,8 @@ export default function TodayScreen() {
           </ul>
         )}
       </section>
+
+      {summary && <Suggestions key={date} date={date} remaining={summary.remaining} onAdded={load} />}
 
       {adding && (
         <AddFood

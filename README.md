@@ -6,6 +6,7 @@ TypeScript web app in this repo and the SwiftUI iOS app.
 - **Backend:** Django 5.2 + Django REST Framework, SQLite, token auth (`caloriecount/`)
 - **Web app:** React + TypeScript + Vite, mobile friendly (`web/`)
 - **Food lookup:** [USDA FoodData Central](https://fdc.nal.usda.gov/), proxied through the backend so no API key ships in any client
+- **AI meal suggestions:** "What can I still eat?" asks Claude, through the separate `calorie-count-model` service, for foods that fit in today's remaining calories, with every pick's calories checked against the USDA lookup
 
 ## Run it locally
 
@@ -161,6 +162,36 @@ where `grams = qty × portion.grams` (or `qty × 28.3495` for oz, `qty` for g).
 
 Upstream problems map to: 404 food not found, 503 USDA rate limit hit (set your
 own `USDA_API_KEY`), 502 USDA unreachable. Responses are cached for a day.
+
+### AI meal suggestions
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| POST | `/api/suggestions/` | Body `{"date": "2026-12-19", "preferences": "vegetarian", "meal": "dinner"}`, all optional (date defaults to today). Returns foods that fit in that day's remaining calories |
+
+The backend sends the day's limit, what was eaten and the remaining calories to the
+`calorie-count-model` service (`MODEL_SERVICE_URL`, shared secret `MODEL_SERVICE_KEY`). There,
+Claude looks foods up through this server's `/api/lookup/` with the user's own token, and the
+service re-looks up every pick at its portion and rejects the list until the total fits. This
+server also refuses an answer whose total is over the remaining calories. Limited to
+`SUGGESTIONS_RATE` (default `30/hour`) per user, since each call is a paid Claude API request.
+
+```json
+{
+  "date": "2026-12-19",
+  "summary": "A warm, protein-heavy dinner that leaves about 150 kcal spare.",
+  "suggestions": [
+    {"fdc_id": 123, "name": "Lentil soup", "brand": null, "qty": 300, "unit": "g",
+     "calories": 270, "protein": 18, "carbs": 40, "fat": 3, "portions": [],
+     "reason": "Warm, filling and high in protein."}
+  ],
+  "total_calories": 370, "total_protein": 35, "total_carbs": 46, "total_fat": 3.7,
+  "remaining_calories": 520, "remaining_after": 150, "model": "claude-opus-5-5"
+}
+```
+
+Errors: 503 when `MODEL_SERVICE_URL` isn't set or the model is busy, 504 when no fit was found
+in time, 502 for other service failures, 429 when the rate limit is hit.
 
 ## Project layout
 

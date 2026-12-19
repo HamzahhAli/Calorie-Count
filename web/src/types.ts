@@ -55,3 +55,26 @@ export interface LookupResult extends Macros {
   per_100g: Macros;
   portions: Portion[];
 }
+
+export interface Suggestion extends Macros {
+  fdc_id: number;
+  name: string;
+  brand: string | null;
+  qty: number;
+  unit: string;
+  portions: string[];
+  reason: string;
+}
+
+export interface SuggestionResponse {
+  date: string;
+  summary: string;
+  suggestions: Suggestion[];
+  total_calories: number;
+  total_protein: number;
+  total_carbs: number;
+  total_fat: number;
+  remaining_calories: number;
+  remaining_after: number;
+  model: string;
+}

@@ -16,6 +16,7 @@ api_patterns = [
     path("history/", views.HistoryView.as_view(), name="history"),
     path("lookup/", views.LookupView.as_view(), name="lookup"),
     path("lookup/<int:fdc_id>/", views.LookupDetailView.as_view(), name="lookup-detail"),
+    path("suggestions/", views.SuggestionsView.as_view(), name="suggestions"),
     path("", include(router.urls)),
 ]
 
