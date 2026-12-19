@@ -37,8 +37,7 @@ export interface DaySummary {
   entry_count: number;
   daily_limit: number;
   remaining: number;
-  fitness_goal?: number;
-  total_burned?: number;
+  total_burned: number;
   workout_minutes: number;
   workout_count: number;
   fitness_goal: number;
@@ -114,4 +113,6 @@ export interface LookupResult extends Macros {
   grams: number;
   per_100g: Macros;
   portions: Portion[];
+  /** Barcode of branded foods ("" for generic ones). */
+  gtin: string;
 }

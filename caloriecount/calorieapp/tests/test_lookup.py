@@ -6,7 +6,7 @@ from django.core.cache import cache
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
-from calorieapp import usda
+from calorieapp import food_images, usda
 
 # Trimmed copies of real FoodData Central responses.
 SEARCH_RESPONSE = {
@@ -27,6 +27,7 @@ SEARCH_RESPONSE = {
             "description": "PEANUT BUTTER",
             "dataType": "Branded",
             "brandOwner": "Acme Foods",
+            "gtinUpc": "00051500255162",
             "servingSize": 32,
             "servingSizeUnit": "g",
             "householdServingFullText": "2 Tbsp",
@@ -109,6 +110,8 @@ class LookupTests(TestCase):
         self.assertEqual(peanut["name"], "Peanut Butter")
         self.assertEqual(peanut["brand"], "Acme Foods")
         self.assertEqual(peanut["portions"], [{"label": "serving (2 Tbsp, 32 g)", "grams": 32.0}])
+        self.assertEqual(peanut["gtin"], "00051500255162")
+        self.assertEqual(apple["gtin"], "")
 
     @mock.patch("calorieapp.usda.requests.get")
     def test_search_by_serving_and_ounces(self, get):
@@ -159,6 +162,45 @@ class LookupTests(TestCase):
     def test_kj_only_energy_is_converted(self):
         per_100g = usda._per_100g([{"nutrientNumber": "268", "value": 418.4}])
         self.assertEqual(per_100g["calories"], 100)
+
+
+@override_settings(OPEN_FOOD_FACTS_BASE="https://off.example")
+class LookupImageTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        user = get_user_model().objects.create_user("sam", password="a-good-Passw0rd")
+        self.client = APIClient()
+        self.client.force_authenticate(user)
+
+    @mock.patch("calorieapp.food_images.requests.get")
+    def test_finds_photo_and_caches_it(self, get):
+        photo = "https://images.openfoodfacts.org/images/products/005/150/025/5162/front_en.3.200.jpg"
+        get.return_value = fake_response({"status": 1, "product": {"image_front_small_url": photo}})
+        body = self.client.get("/api/lookup/image/?gtin=00051500255162").json()
+        self.assertEqual(body, {"image_url": photo})
+        self.assertEqual(get.call_args[0][0], "https://off.example/api/v2/product/0051500255162")
+        self.assertIn("User-Agent", get.call_args[1]["headers"])
+        self.client.get("/api/lookup/image/?gtin=00051500255162")
+        self.assertEqual(get.call_count, 1)
+
+    @mock.patch("calorieapp.food_images.requests.get")
+    def test_missing_product_is_null_and_cached(self, get):
+        get.return_value = fake_response({"status": 0}, status=404)
+        self.assertEqual(self.client.get("/api/lookup/image/?gtin=12345678").json(), {"image_url": None})
+        self.client.get("/api/lookup/image/?gtin=12345678")
+        self.assertEqual(get.call_count, 1)
+
+    @mock.patch("calorieapp.food_images.requests.get")
+    def test_network_errors_are_null_and_not_cached(self, get):
+        get.side_effect = requests.ConnectionError()
+        self.assertEqual(self.client.get("/api/lookup/image/?gtin=12345678").json(), {"image_url": None})
+        self.client.get("/api/lookup/image/?gtin=12345678")
+        self.assertEqual(get.call_count, 2)
+
+    def test_rejects_bad_barcodes(self):
+        self.assertEqual(self.client.get("/api/lookup/image/").status_code, 400)
+        self.assertEqual(self.client.get("/api/lookup/image/?gtin=abc").status_code, 400)
+        self.assertEqual(food_images.normalize_barcode("1234"), "")
 
 
 class WebAppRouteTests(TestCase):

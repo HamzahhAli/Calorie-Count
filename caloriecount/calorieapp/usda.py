@@ -60,6 +60,7 @@ class Food:
     data_type: str
     per_100g: dict[str, float]
     portions: list[dict]  # [{"label": str, "grams": float}]
+    gtin: str = ""  # barcode (GTIN/UPC) of branded foods, used to find a product photo
 
     def scaled(self, qty: float, unit: str) -> dict:
         grams = self.grams_for(qty, unit)
@@ -78,6 +79,7 @@ class Food:
             "grams": round(grams, 1),
             "per_100g": self.per_100g,
             "portions": self.portions,
+            "gtin": self.gtin,
         }
 
     def grams_for(self, qty: float, unit: str) -> float:
@@ -211,7 +213,13 @@ def _to_food(raw: dict) -> Food:
         data_type=raw.get("dataType") or "",
         per_100g=_per_100g(raw.get("foodNutrients") or []),
         portions=_food_portions(raw),
+        gtin=_gtin(raw),
     )
+
+
+def _gtin(raw: dict) -> str:
+    value = str(raw.get("gtinUpc") or "").strip()
+    return value if value.isdigit() else ""
 
 
 def search(query: str, page_size: int = 10) -> list[Food]:
