@@ -1,4 +1,17 @@
-import type { AuthResponse, DaySummary, FoodEntry, LookupResult, NewFoodEntry, User } from "./types";
+import type {
+  Activity,
+  AuthResponse,
+  DaySummary,
+  FoodEntry,
+  Goals,
+  Integration,
+  LookupResult,
+  NewFoodEntry,
+  NewWorkout,
+  SyncResult,
+  User,
+  Workout,
+} from "./types";
 
 const TOKEN_KEY = "calorie-count-token";
 
@@ -64,7 +77,7 @@ export const api = {
     request<AuthResponse>("POST", "/auth/register/", { username, password, email }),
   login: (username: string, password: string) => request<AuthResponse>("POST", "/auth/login/", { username, password }),
   logout: () => request<void>("POST", "/auth/logout/"),
-  me: () => request<User & { daily_limit: number }>("GET", "/auth/me/"),
+  me: () => request<User & Goals>("GET", "/auth/me/"),
 
   foods: (date: string) => request<FoodEntry[]>("GET", `/foods/${qs({ date })}`),
   addFood: (entry: Partial<NewFoodEntry> & { name: string }) => request<FoodEntry>("POST", "/foods/", entry),
@@ -75,6 +88,23 @@ export const api = {
   setLimit: (daily_limit: number) => request<{ daily_limit: number }>("PUT", "/limit/", { daily_limit }),
   summary: (date: string) => request<DaySummary>("GET", `/summary/${qs({ date })}`),
   history: (days: number, end: string) => request<DaySummary[]>("GET", `/history/${qs({ days, end })}`),
+
+  getGoals: () => request<Goals>("GET", "/goals/"),
+  setGoals: (goals: Partial<Goals>) => request<Goals>("PATCH", "/goals/", goals),
+
+  workouts: (date: string) => request<Workout[]>("GET", `/workouts/${qs({ date })}`),
+  addWorkout: (workout: NewWorkout) => request<Workout>("POST", "/workouts/", workout),
+  deleteWorkout: (id: number) => request<void>("DELETE", `/workouts/${id}/`),
+  activities: () => request<Activity[]>("GET", "/activities/"),
+  setSteps: (date: string, steps: number) =>
+    request<{ date: string; steps: number }>("PUT", `/steps/${qs({ date })}`, { steps }),
+
+  integrations: () => request<Integration[]>("GET", "/integrations/"),
+  connectIntegration: (provider: string) =>
+    request<{ authorize_url: string }>("POST", `/integrations/${provider}/connect/`),
+  syncIntegration: (provider: string, days = 30) =>
+    request<SyncResult>("POST", `/integrations/${provider}/sync/`, { days }),
+  disconnectIntegration: (provider: string) => request<void>("DELETE", `/integrations/${provider}/`),
 
   lookup: (query: string) => request<LookupResult[]>("GET", `/lookup/${qs({ query, qty: 100, unit: "g" })}`),
   lookupFood: (fdcId: number) => request<LookupResult>("GET", `/lookup/${fdcId}/${qs({ qty: 100, unit: "g" })}`),
