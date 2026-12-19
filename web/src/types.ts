@@ -37,7 +37,8 @@ export interface DaySummary {
   entry_count: number;
   daily_limit: number;
   remaining: number;
-  total_burned: number;
+  fitness_goal?: number;
+  total_burned?: number;
   workout_minutes: number;
   workout_count: number;
   fitness_goal: number;
