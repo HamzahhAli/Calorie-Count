@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../api";
 import type { User } from "../types";
+import BodyStatsForm from "./BodyStatsForm";
 
 interface Props {
   user: User;
@@ -44,6 +45,7 @@ export default function SettingsScreen({ user, onSignOut }: Props) {
         {error && <p className="error">{error}</p>}
         <button className="primary">Save limit</button>
       </form>
+      <BodyStatsForm onSuggestLimit={(value) => setLimit(String(value))} />
       <section className="card stack">
         <h2>Account</h2>
         <p>

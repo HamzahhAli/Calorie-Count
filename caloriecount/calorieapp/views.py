@@ -12,12 +12,13 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import usda
+from . import energy, usda
 from .models import FoodEntry, Profile
 from .serializers import (
     FoodEntrySerializer,
     LimitSerializer,
     LoginSerializer,
+    ProfileSerializer,
     RegisterSerializer,
     UserSerializer,
 )
@@ -180,6 +181,87 @@ class HistoryView(APIView):
                 build_summary(day, by_date.get(day, {}), daily_limit)
                 for day in (end - datetime.timedelta(days=offset) for offset in range(days))
             ]
+        )
+
+
+# ---- Body stats and energy balance --------------------------------------
+
+
+class ProfileView(APIView):
+    """Body stats (height, weight, birth date, sex, activity level) and derived BMR."""
+
+    def get(self, request):
+        return Response(ProfileSerializer(get_profile(request.user)).data)
+
+    def patch(self, request):
+        serializer = ProfileSerializer(get_profile(request.user), data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+    put = patch
+
+
+def _energy_for(user, profile, day, food_calories):
+    exercise = energy.exercise_burn(user, day, profile.weight_kg)
+    return energy.day_energy(profile, day, food_calories, exercise)
+
+
+class EnergyView(APIView):
+    """Net calories for one day: food eaten minus BMR, everyday activity, workouts and steps."""
+
+    def get(self, request):
+        day = parse_date(request.query_params.get("date"))
+        profile = get_profile(request.user)
+        food = FoodEntry.objects.filter(user=request.user, date=day).aggregate(total=Sum("calories"))["total"] or 0
+        return Response(_energy_for(request.user, profile, day, food))
+
+
+class EnergyHistoryView(APIView):
+    """Net calories over the last N days, with the average and the weight change it implies.
+
+    Days with no food logged are listed but left out of the totals, since a blank
+    day usually means the user didn't log, not that they ate nothing.
+    """
+
+    def get(self, request):
+        try:
+            days = int(request.query_params.get("days", 7))
+        except ValueError:
+            raise ValidationError({"days": "Must be a whole number."})
+        days = max(1, min(days, MAX_HISTORY_DAYS))
+        end = parse_date(request.query_params.get("end"), "end")
+        start = end - datetime.timedelta(days=days - 1)
+        profile = get_profile(request.user)
+
+        food_by_day = dict(
+            FoodEntry.objects.filter(user=request.user, date__range=(start, end))
+            .values("date")
+            .annotate(total=Sum("calories"))
+            .values_list("date", "total")
+        )
+        rows = []
+        for offset in range(days):
+            day = end - datetime.timedelta(days=offset)
+            row = _energy_for(request.user, profile, day, food_by_day.get(day, 0))
+            row["logged"] = day in food_by_day
+            rows.append(row)
+
+        counted = [row["net_calories"] for row in rows if row["logged"] and row["net_calories"] is not None]
+        total_net = sum(counted) if counted else None
+        average = total_net / len(counted) if counted else None
+        return Response(
+            {
+                "start": start.isoformat(),
+                "end": end.isoformat(),
+                "profile_complete": not energy.missing_fields(profile),
+                "logged_days": len(counted),
+                "total_net_calories": None if total_net is None else round(total_net, 1),
+                "average_net_calories": None if average is None else round(average, 1),
+                "balance": energy.balance_label(average),
+                "estimated_weight_change_kg": None if total_net is None else round(total_net / energy.KCAL_PER_KG, 2),
+                "days": rows,
+            }
         )
 
 

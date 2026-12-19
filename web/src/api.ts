@@ -1,4 +1,14 @@
-import type { AuthResponse, DaySummary, FoodEntry, LookupResult, NewFoodEntry, User } from "./types";
+import type {
+  AuthResponse,
+  BodyProfile,
+  DayEnergy,
+  DaySummary,
+  EnergyHistory,
+  FoodEntry,
+  LookupResult,
+  NewFoodEntry,
+  User,
+} from "./types";
 
 const TOKEN_KEY = "calorie-count-token";
 
@@ -75,6 +85,11 @@ export const api = {
   setLimit: (daily_limit: number) => request<{ daily_limit: number }>("PUT", "/limit/", { daily_limit }),
   summary: (date: string) => request<DaySummary>("GET", `/summary/${qs({ date })}`),
   history: (days: number, end: string) => request<DaySummary[]>("GET", `/history/${qs({ days, end })}`),
+
+  profile: () => request<BodyProfile>("GET", "/profile/"),
+  updateProfile: (changes: Partial<BodyProfile>) => request<BodyProfile>("PATCH", "/profile/", changes),
+  energy: (date: string) => request<DayEnergy>("GET", `/energy/${qs({ date })}`),
+  energyHistory: (days: number, end: string) => request<EnergyHistory>("GET", `/energy/history/${qs({ days, end })}`),
 
   lookup: (query: string) => request<LookupResult[]>("GET", `/lookup/${qs({ query, qty: 100, unit: "g" })}`),
   lookupFood: (fdcId: number) => request<LookupResult>("GET", `/lookup/${fdcId}/${qs({ qty: 100, unit: "g" })}`),

@@ -59,7 +59,7 @@ export default function App() {
         </nav>
       </header>
       <main>
-        {tab === "today" && <TodayScreen />}
+        {tab === "today" && <TodayScreen onOpenSettings={() => setTab("settings")} />}
         {tab === "history" && <HistoryScreen />}
         {tab === "settings" && <SettingsScreen user={user} onSignOut={signOut} />}
       </main>

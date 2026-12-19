@@ -55,3 +55,52 @@ export interface LookupResult extends Macros {
   per_100g: Macros;
   portions: Portion[];
 }
+
+export type Sex = "male" | "female" | "";
+export type ActivityLevel = "sedentary" | "light" | "moderate" | "active" | "very_active";
+
+export interface BodyProfile {
+  daily_limit: number;
+  sex: Sex;
+  birth_date: string | null;
+  height_cm: number | null;
+  weight_kg: number | null;
+  activity_level: ActivityLevel;
+  age: number | null;
+  bmr: number | null;
+  maintenance_calories: number | null;
+  bmi: number | null;
+  missing: string[];
+}
+
+export type Balance = "deficit" | "surplus" | "maintenance";
+
+export interface DayEnergy {
+  date: string;
+  profile_complete: boolean;
+  missing: string[];
+  food_calories: number;
+  bmr: number | null;
+  activity_level: ActivityLevel;
+  activity_factor: number;
+  baseline_burn: number | null;
+  workout_calories: number;
+  steps: number;
+  step_calories: number;
+  total_burn: number | null;
+  net_calories: number | null;
+  balance: Balance | null;
+  logged?: boolean;
+}
+
+export interface EnergyHistory {
+  start: string;
+  end: string;
+  profile_complete: boolean;
+  logged_days: number;
+  total_net_calories: number | null;
+  average_net_calories: number | null;
+  balance: Balance | null;
+  estimated_weight_change_kg: number | null;
+  days: DayEnergy[];
+}

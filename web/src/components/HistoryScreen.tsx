@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { formatDay, todayISO } from "../nutrition";
 import type { DaySummary } from "../types";
+import NetBalanceSummary from "./NetBalanceSummary";
 
 const RANGES = [7, 14, 30];
 
@@ -38,6 +39,7 @@ export default function HistoryScreen() {
         </div>
       </div>
       {error && <p className="error">{error}</p>}
+      <NetBalanceSummary days={days} />
       <section className="card">
         <p className="muted">
           {logged.length

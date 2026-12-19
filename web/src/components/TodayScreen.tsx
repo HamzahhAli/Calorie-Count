@@ -4,19 +4,22 @@ import { formatDay, shiftDate, todayISO } from "../nutrition";
 import type { DaySummary, FoodEntry } from "../types";
 import AddFood from "./AddFood";
 import CalorieRing from "./CalorieRing";
+import EnergyCard from "./EnergyCard";
 
-export default function TodayScreen() {
+export default function TodayScreen({ onOpenSettings }: { onOpenSettings?: () => void }) {
   const [date, setDate] = useState(todayISO());
   const [entries, setEntries] = useState<FoodEntry[]>([]);
   const [summary, setSummary] = useState<DaySummary | null>(null);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState("");
+  const [version, setVersion] = useState(0);
 
   const load = useCallback(async () => {
     try {
       const [foods, daySummary] = await Promise.all([api.foods(date), api.summary(date)]);
       setEntries(foods);
       setSummary(daySummary);
+      setVersion((v) => v + 1);
       setError("");
     } catch (err) {
       setError((err as Error).message);
@@ -60,6 +63,8 @@ export default function TodayScreen() {
           </div>
         </section>
       )}
+
+      <EnergyCard date={date} refreshKey={version} onEditProfile={onOpenSettings} />
 
       <section className="card">
         <div className="row-between">
