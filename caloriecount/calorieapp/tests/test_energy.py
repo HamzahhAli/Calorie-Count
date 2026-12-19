@@ -5,7 +5,7 @@ from django.test import SimpleTestCase
 from django.utils import timezone
 
 from calorieapp import energy
-from calorieapp.models import DailyLog, FoodEntry, Profile
+from calorieapp.models import DailyLog, DailySteps, FoodEntry, Profile, WorkoutEntry
 
 from .test_api import ApiTestCase
 
@@ -218,3 +218,58 @@ class DailyLogTests(ApiTestCase):
         log = DailyLog.objects.get(date=self.day)
         self.assertEqual(log.food_calories, 100)
         self.assertEqual(log.net_calories, -2000)
+
+
+class FitnessDailyLogTests(ApiTestCase):
+    """Workouts and steps hang off the same DailyLog as food and feed its net total."""
+
+    def setUp(self):
+        super().setUp()
+        self.user = self.login_as()
+        profile = self.user.profile
+        profile.weight_kg = 80
+        profile.height_cm = 180
+        profile.birth_date = datetime.date(1990, 1, 1)
+        profile.sex = "male"
+        profile.save()
+        self.day = datetime.date(2026, 12, 18)  # sedentary burn 2100
+
+    def test_workouts_and_steps_link_to_the_day(self):
+        FoodEntry.objects.create(user=self.user, date=self.day, name="Lunch", calories=2100)
+        workout = self.client.post(
+            "/api/workouts/",
+            {"activity": "other", "name": "Gym", "duration_minutes": 30, "calories": 300, "date": "2026-12-18"},
+            format="json",
+        ).json()
+        self.client.put("/api/steps/?date=2026-12-18", {"steps": 6500}, format="json")
+
+        log = DailyLog.objects.get(user=self.user, date=self.day)
+        self.assertEqual(list(log.workouts.values_list("name", flat=True)), ["Gym"])
+        self.assertEqual(list(log.step_counts.values_list("steps", flat=True)), [6500])
+        self.assertEqual(log.workout_calories, 300)
+        self.assertEqual(log.steps, 6500)
+        self.assertAlmostEqual(log.step_calories, 200, places=1)  # 6500 * 80 * 0.5 / 1300
+        self.assertAlmostEqual(log.net_calories, -500, places=1)
+
+        self.client.delete(f"/api/workouts/{workout['id']}/")
+        log.refresh_from_db()
+        self.assertEqual(log.workout_calories, 0)
+        self.assertAlmostEqual(log.net_calories, -200, places=1)
+
+    def test_phone_import_updates_the_log(self):
+        self.client.post(
+            "/api/workouts/import/",
+            {
+                "source": "apple_health",
+                "workouts": [
+                    {"external_id": "hk-1", "activity": "running", "date": "2026-12-18", "duration_minutes": 30, "calories": 350}
+                ],
+                "steps": [{"date": "2026-12-18", "steps": 4000}],
+            },
+            format="json",
+        )
+        log = DailyLog.objects.get(user=self.user, date=self.day)
+        self.assertEqual(WorkoutEntry.objects.get(external_id="hk-1").day, log)
+        self.assertEqual(DailySteps.objects.get(source="apple_health").day, log)
+        self.assertEqual(log.workout_calories, 350)
+        self.assertEqual(log.steps, 4000)

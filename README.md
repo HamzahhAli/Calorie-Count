@@ -1,11 +1,13 @@
 # Calorie Count
 
-Track calories and macros per day. One Django REST backend serves both the
-TypeScript web app in this repo and the SwiftUI iOS app.
+Track calories and macros per day, plus the calories you burn working out.
+One Django REST backend serves both the TypeScript web app in this repo and
+the SwiftUI iOS app.
 
 - **Backend:** Django 5.2 + Django REST Framework, SQLite, token auth (`caloriecount/`)
 - **Web app:** React + TypeScript + Vite, mobile friendly (`web/`)
 - **Food lookup:** [USDA FoodData Central](https://fdc.nal.usda.gov/), proxied through the backend so no API key ships in any client
+- **Fitness:** workouts logged by hand (calories estimated from MET values) or imported from Strava, Fitbit / Google Health and Apple Health, a daily burn goal and daily steps
 
 ## Run it locally
 
@@ -44,6 +46,11 @@ python caloriecount/manage.py runserver   # web app at http://127.0.0.1:8000
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` in debug | Only needed for browsers on another origin. Native iOS needs none |
 | `SQLITE_PATH` | `caloriecount/db.sqlite3` | |
 | `DJANGO_TIME_ZONE` | `UTC` | Decides "today" when a request doesn't send a date |
+| `PUBLIC_BASE_URL` | request host | Base of OAuth redirect URLs. `http://localhost:5173` with the Vite dev server |
+| `FITNESS_RETURN_URL` | `/` | Where the browser lands after connecting a fitness app |
+| `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` | empty | From https://www.strava.com/settings/api. Empty hides Strava's Connect button |
+| `STRAVA_API_BASE` | `https://www.strava.com/api/v3` | Strava moves to `api-v3.strava.com` from 2027-01-04 |
+| `GOOGLE_HEALTH_CLIENT_ID`, `GOOGLE_HEALTH_CLIENT_SECRET` | empty | Google Cloud OAuth client with the Google Health API enabled (Fitbit, Pixel Watch) |
 
 ### Tests
 
@@ -212,27 +219,89 @@ where `grams = qty × portion.grams` (or `qty × 28.3495` for oz, `qty` for g).
 Upstream problems map to: 404 food not found, 503 USDA rate limit hit (set your
 own `USDA_API_KEY`), 502 USDA unreachable. Responses are cached for a day.
 
+### Fitness: workouts, goal, steps
+
+A workout:
+
+```json
+{
+  "id": 3,
+  "activity": "running",
+  "name": "Morning run",
+  "duration_minutes": 32.0,
+  "calories": 366.0,
+  "distance_km": 5.2,
+  "date": "2026-12-19",
+  "started_at": null,
+  "source": "manual",
+  "external_id": "",
+  "created_at": "2026-12-19T05:15:02Z"
+}
+```
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/api/activities/` | `[{id, label, met}]`. `activity` must be one of these ids |
+| GET | `/api/workouts/?date=YYYY-MM-DD` | The day's workouts, manual and imported |
+| POST | `/api/workouts/` | `activity`, `duration_minutes`, optional `name`, `distance_km`, `date`, `calories`. Without `calories` the server estimates `MET × weight kg × hours` (70 kg until body weight is set) |
+| GET/PATCH/PUT/DELETE | `/api/workouts/{id}/` | Changing activity or minutes without `calories` re-estimates |
+| GET | `/api/goals/` | `{daily_limit, fitness_goal}` (fitness goal starts at 500 kcal burned) |
+| PATCH | `/api/goals/` | any of `{daily_limit, fitness_goal}` |
+| GET | `/api/steps/?date=` | `{date, steps, by_source}`. A day's steps are the highest count any source reported |
+| PUT | `/api/steps/?date=` | `{steps}` sets the manual count |
+
+Day summaries (`/api/summary/`, `/api/history/`) also carry `total_burned`,
+`workout_minutes`, `workout_count`, `fitness_goal`, `fitness_remaining`
+(negative once the goal is passed) and `steps`. `remaining` is still food only.
+
+### Fitness apps
+
+| App | How it connects | What comes in |
+| --- | --- | --- |
+| Strava | OAuth in the browser, backend pulls `/athlete/activities` | Workouts with Strava's calories (from the detailed activity, or ride kilojoules), else estimated |
+| Fitbit / Pixel Watch | OAuth with Google, [Google Health API](https://developers.google.com/health) `exercise` data points and `steps` daily roll-up | Workouts with calories and distance, daily steps |
+| Apple Health | No web API exists. The iPhone app reads HealthKit and posts to `/api/workouts/import/` | Workouts and daily steps |
+| Health Connect (Android) | Same import endpoint from an Android app | Workouts and daily steps |
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/api/integrations/` | `[{provider, name, kind: "oauth"\|"device", configured, connected, connected_at, last_synced_at}]` |
+| POST | `/api/integrations/{provider}/connect/` | `{authorize_url}`. Send the browser there. 503 if the app's keys aren't in `.env` |
+| GET | `/api/integrations/{provider}/callback/` | The app redirects here. Saves tokens, imports the last 30 days, then redirects to `FITNESS_RETURN_URL?connected={provider}` (or `?fitness_error=...`) |
+| POST | `/api/integrations/{provider}/sync/` | `{days?: 1-90}` (default 30). Returns `{created, updated, step_days}` |
+| DELETE | `/api/integrations/{provider}/` | Revokes access and deletes that app's imported workouts (`?keep_workouts=true` keeps them) |
+| POST | `/api/workouts/import/` | `{source: "apple_health"\|"health_connect", workouts: [{external_id, activity, name?, date, started_at?, duration_minutes, calories?, distance_km?}], steps: [{date, steps}]}`. Upserts on `external_id` / `date`, so resending is safe. `activity` may be a HealthKit name such as `traditionalStrengthTraining` |
+
+`provider` is `strava` or `google_health`. Re-syncing updates imported
+workouts in place, so edits to an imported workout are overwritten on the next
+sync. Tokens are stored in the database; treat the SQLite file as a secret.
+
+Google Health API scopes are "restricted": for anyone other than test users
+on your OAuth consent screen, Google requires an app verification and security
+review. Strava apps start in single-player mode (only your own account) until
+Strava approves more athletes.
+
 ## Data model
 
 | Table | What it holds | Relations |
 | --- | --- | --- |
-| `auth_user` + `Profile` | The users table: account, daily limit, body stats | `user.profile`, `user.food_entries`, `user.daily_logs` |
+| `auth_user` + `Profile` | The users table: account, daily limit, fitness goal, body stats | `user.profile`, `user.food_entries`, `user.workouts`, `user.daily_steps`, `user.daily_logs` |
 | `FoodEntry` | One food eaten on a day | `entry.day` → `DailyLog`, back-populated as `log.food_entries` |
-| `WorkoutEntry`, `DailySteps` | Fitness (from the fitness PR) | `log.workouts`, `log.step_counts` once their `day` FK is added |
-| `DailyLog` | One row per user per day tying food and fitness together, with cached totals: food, BMR, burn, net, balance, and the weight used | `log.user`, `log.food_entries` |
+| `WorkoutEntry`, `DailySteps` | Workouts (manual or synced) and daily step counts per source | `workout.day` / `steps.day` → `DailyLog`, back-populated as `log.workouts` and `log.step_counts` |
+| `DailyLog` | One row per user per day tying food and fitness together, with cached totals: food, BMR, burn, net, balance, and the weight used | `log.user`, `log.food_entries`, `log.workouts`, `log.step_counts` |
 
 `DailyLog` totals refresh automatically when a linked row is saved or deleted,
 and today's log refreshes when the profile changes. Past days keep the weight
 the user had then. `python manage.py recalculate_logs` rebuilds them all.
 The Django admin shows Users with their profile inline, and each daily log with
-its foods.
+its foods, workouts and steps.
 
 ## Project layout
 
 ```
 caloriecount/            Django project
   caloriecount/          settings, root urls
-  calorieapp/            models, API views, USDA client, tests
+  calorieapp/            models, API views, USDA client, fitness apps (fitness.py, activities.py), tests
 web/                     TypeScript web app (Vite + React)
 requirements.txt
 .env.example

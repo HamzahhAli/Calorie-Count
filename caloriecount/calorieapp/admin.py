@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
-from .models import DailyLog, FoodEntry, Profile
+from .models import DailyLog, DailySteps, FitnessConnection, FoodEntry, Profile, WorkoutEntry
 
 User = get_user_model()
 
@@ -17,7 +17,7 @@ class FoodEntryAdmin(admin.ModelAdmin):
 
 @admin.register(Profile)
 class ProfileAdmin(admin.ModelAdmin):
-    list_display = ("user", "daily_limit", "sex", "birth_date", "height_cm", "weight_kg", "activity_level")
+    list_display = ("user", "daily_limit", "fitness_goal", "sex", "birth_date", "height_cm", "weight_kg", "activity_level")
 
 
 class FoodEntryInline(admin.TabularInline):
@@ -29,6 +29,25 @@ class FoodEntryInline(admin.TabularInline):
     show_change_link = True
 
 
+class WorkoutEntryInline(admin.TabularInline):
+    model = WorkoutEntry
+    fk_name = "day"
+    fields = ("name", "activity", "duration_minutes", "calories", "source")
+    readonly_fields = fields
+    extra = 0
+    can_delete = False
+    show_change_link = True
+
+
+class DailyStepsInline(admin.TabularInline):
+    model = DailySteps
+    fk_name = "day"
+    fields = ("steps", "source")
+    readonly_fields = fields
+    extra = 0
+    can_delete = False
+
+
 @admin.register(DailyLog)
 class DailyLogAdmin(admin.ModelAdmin):
     """The per-day table that ties food and fitness together."""
@@ -37,7 +56,7 @@ class DailyLogAdmin(admin.ModelAdmin):
     list_filter = ("balance", "date")
     search_fields = ("user__username",)
     readonly_fields = [f.name for f in DailyLog._meta.fields if f.name != "id"]
-    inlines = [FoodEntryInline]
+    inlines = [FoodEntryInline, WorkoutEntryInline, DailyStepsInline]
 
 
 class ProfileInline(admin.StackedInline):
@@ -71,3 +90,23 @@ class UserAdmin(BaseUserAdmin):
     @admin.display(description="Activity")
     def activity_level(self, user):
         return user.profile.get_activity_level_display()
+
+
+@admin.register(DailySteps)
+class DailyStepsAdmin(admin.ModelAdmin):
+    list_display = ("user", "date", "steps", "source")
+    list_filter = ("date", "source")
+
+
+@admin.register(WorkoutEntry)
+class WorkoutEntryAdmin(admin.ModelAdmin):
+    list_display = ("name", "activity", "user", "date", "duration_minutes", "calories", "source")
+    list_filter = ("date", "source", "activity")
+    search_fields = ("name", "user__username")
+
+
+@admin.register(FitnessConnection)
+class FitnessConnectionAdmin(admin.ModelAdmin):
+    list_display = ("user", "provider", "connected_at", "last_synced_at")
+    list_filter = ("provider",)
+    exclude = ("access_token", "refresh_token")

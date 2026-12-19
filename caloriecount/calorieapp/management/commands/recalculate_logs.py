@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand
 
-from calorieapp.models import DailyLog, FoodEntry, Profile
+from calorieapp.models import DailyLog, DailySteps, FoodEntry, Profile, WorkoutEntry
 
 
 class Command(BaseCommand):
@@ -10,11 +10,12 @@ class Command(BaseCommand):
         parser.add_argument("--user", help="Only this username")
 
     def handle(self, *args, **options):
-        entries = FoodEntry.objects.all()
-        if options["user"]:
-            entries = entries.filter(user__username=options["user"])
-        for entry in entries.filter(day__isnull=True).select_related("user"):
-            entry.save()  # links it to its day's log
+        for model in (FoodEntry, WorkoutEntry, DailySteps):
+            rows = model.objects.filter(day__isnull=True)
+            if options["user"]:
+                rows = rows.filter(user__username=options["user"])
+            for row in rows.select_related("user"):
+                row.save()  # links it to its day's log
 
         logs = DailyLog.objects.select_related("user")
         if options["user"]:

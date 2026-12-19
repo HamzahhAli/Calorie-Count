@@ -26,7 +26,7 @@ def link_existing_food(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("calorieapp", "0001_initial"),
+        ("calorieapp", "0002_workouts_steps_and_fitness_apps"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
